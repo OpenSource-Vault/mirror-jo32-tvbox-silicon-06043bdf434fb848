@@ -177,6 +177,11 @@ public struct ProTestFlight: Codable, Sendable, Equatable {
 }
 
 /// The accounts server's routes.
+/// Personal mirror: no calls to the upstream operator’s account, announcement, update or reporting services.
+public enum OfficialOperations {
+    public static var enabled: Bool { false }
+}
+
 public enum AccountService {
     public static let address = URL(string: "https://yingxia-accounts.getmegaportal.com")!
 
@@ -277,6 +282,7 @@ public enum AccountService {
 
     private static func call(_ path: String, method: String = "POST", body: [String: String]? = nil, json: Data? = nil, token: String? = nil,
                              session: URLSession = .shared) async throws -> (Data, Int) {
+        guard OfficialOperations.enabled else { throw Failure.unavailable }
         var request = URLRequest(url: base.appending(path: path), timeoutInterval: 20)
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
@@ -402,6 +408,7 @@ public enum AccountService {
     private struct TestFlightDone: Decodable { let invited: String; let previous: String?; let testflight: ProTestFlight }
 
     private static func testFlightCall(_ path: String, body: [String: String]?, token: String) async throws -> Data {
+        guard OfficialOperations.enabled else { throw Failure.unavailable }
         var request = URLRequest(url: base.appending(path: path), timeoutInterval: 30)
         request.httpMethod = body == nil ? "GET" : "POST"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")

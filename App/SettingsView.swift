@@ -960,20 +960,16 @@ struct FormSettingsView: View {
             Form { Group {
                 heroSection
 
-            #if !os(iOS)
-            // Who is signed in: their feedback points, and Pro.
-            Section { AccountSettingsRow().settingsAnchor(.account) }
-            #endif
 
             #if !os(iOS)
-            Section {
+            if OfficialOperations.enabled { Section {
                 SettingsLinkRow(symbol: "bubble.left.and.text.bubble.right.fill", tint: Brand.indigo, title: L10n.text("Send Feedback"),
                                 subtitle: L10n.text("Report a problem or share an idea")) { FeedbackView() }
                     .settingsAnchor(.feedback)
                 SettingsWebRow(symbol: "paperplane.fill", tint: Brand.cyan, title: L10n.text("Telegram Group"),
                                subtitle: L10n.text("Chat with the developer and other users"), url: Support.telegram)
                     .settingsAnchor(.telegram)
-            }
+            } }
             #endif
 
             #if os(iOS)
@@ -1005,8 +1001,8 @@ struct FormSettingsView: View {
             } header: {
                 Text(L10n.text("Library"))
             }
-            // Two tiles side by side, so the way to the developer reads as a place, not two more rows.
-            Section {
+            // Upstream support is not available in the personal mirror.
+            if OfficialOperations.enabled { Section {
                 HStack(spacing: 12) {
                     // Pushed onto the stack's path via `openRoute`, not `navigationDestination(isPresented:)`: on
                     // iOS 17 a boolean destination on a pushed Settings page inside a path-bound NavigationStack
@@ -1027,7 +1023,7 @@ struct FormSettingsView: View {
                 .settingsAnchor(.feedback)
             } header: {
                 Text(L10n.text("Help & Feedback"))
-            }
+            } }
             #else
             // Subscriptions, their live plugins and music, comic and book lists, cloud drives and platform sign-ins are
             // added and managed on the Sources tab; this row takes you there.
@@ -1309,12 +1305,6 @@ struct FormSettingsView: View {
                 FormLink(symbol: "hand.raised.fill", tint: .blue, title: L10n.text("Privacy")) { PrivacySettingsView() }
                     .settingsAnchor(.privacy)
                 #else
-                Toggle(isOn: $sendsErrorReports) {
-                    FormLabel(symbol: "ladybug.fill", tint: .red, title: L10n.text("Send Error Reports"), subtitle: errorReportsNote)
-                }
-                .settingsSwitch()
-                .onChange(of: sendsErrorReports) { _, on in if !on { ErrorReports.shared.discard() } }
-                .settingsAnchor(.errorReports)
                 Toggle(isOn: $looksUpTMDB) {
                     FormLabel(symbol: "film.stack.fill", tint: .teal, title: L10n.text("Look Up Titles on TMDB"), subtitle: tmdbNote)
                 }
@@ -1416,7 +1406,6 @@ struct FormSettingsView: View {
             // The thanks read as an appendix: under About, after the version and the licence, so the page
             // leads with the settings and ends with the credit.
             if store.extrasUnlocked { ContributorsSection() }
-            if store.extrasUnlocked, AccountStore.shared.proAvailable { SupportersSection() }
         }.settingsRows(glass: true) }
         #if os(iOS)
         // Cards a little closer together than the system's spacing, as the page now leads with cards.
@@ -1493,7 +1482,6 @@ struct FormSettingsView: View {
         .task(id: store.extrasUnlocked) {
             guard store.extrasUnlocked else { return }
             await ContributorList.shared.check()
-            if AccountStore.shared.proAvailable { await SupporterList.shared.check() }
         }
     }
 
@@ -1501,9 +1489,6 @@ struct FormSettingsView: View {
         #if os(iOS)
         // Who is signed in leads, large, like the account card at the top of the Settings app; the app's own name and
         // version are the first row of About. A waiting release is a banner right under the account.
-        Section {
-            AccountHeaderRow().settingsAnchor(.account)
-        }
         if let title = updates.availableTitle {
             Section {
                 Button(action: updates.show) {
@@ -1979,12 +1964,6 @@ private extension FormSettingsView {
         let secAdvanced = L10n.text("Advanced")
         let secAbout = L10n.text("About")
 
-        add(.account, title: L10n.text("Sign In"), section: secAccounts, subtitle: L10n.text("Feedback points and Pro codes"),
-            keywords: ["account", "pro", "points", "login", "账号", "登录", "积分", "会员"])
-        add(.feedback, title: L10n.text("Send Feedback"), section: secGeneral, subtitle: L10n.text("Report a problem or share an idea"),
-            keywords: ["feedback", "bug", "issue", "report", "反馈", "建议"])
-        add(.telegram, title: L10n.text("Telegram Group"), section: secGeneral, subtitle: L10n.text("Chat with the developer and other users"),
-            keywords: ["telegram", "tg", "group", "chat", "电报", "群组"])
 
         add(.sources, title: L10n.text("Sources & Accounts"), section: secGeneral, subtitle: sourcesSummary,
             keywords: ["sources", "subscriptions", "accounts", "cloud", "drive", "片源", "订阅", "账号", "网盘"])
@@ -2245,8 +2224,6 @@ private extension FormSettingsView {
         add(.privacy, title: L10n.text("Privacy"), section: secAdvanced,
             keywords: ["privacy", "error", "tmdb", "lock", "passcode", "face id", "touch id", "隐私", "报错", "刮削", "应用锁", "密码", "面容"])
         #else
-        add(.errorReports, title: L10n.text("Send Error Reports"), section: secAdvanced, subtitle: errorReportsNote,
-            keywords: ["error", "crash", "report", "privacy", "错误报告", "崩溃", "隐私"])
         add(.tmdbLookup, title: L10n.text("Look Up Titles on TMDB"), section: secAdvanced, subtitle: tmdbNote,
             keywords: ["tmdb", "metadata", "poster", "cast", "刮削", "海报", "演员"])
         #endif
@@ -2778,13 +2755,6 @@ struct PrivacySettingsView: View {
     var body: some View {
         SettingsPage(title: L10n.text("Privacy"), symbol: "hand.raised.fill") {
             AppLockSettingsSection()
-            SettingsGroup(footer: SettingsNote.errorReports) {
-                Toggle(isOn: $sendsErrorReports) {
-                    FormLabel(symbol: "ladybug.fill", tint: .red, title: L10n.text("Send Error Reports"))
-                }
-                .settingsSwitch()
-                .onChange(of: sendsErrorReports) { _, on in if !on { ErrorReports.shared.discard() } }
-            }
             SettingsGroup(footer: SettingsNote.tmdb) {
                 Toggle(isOn: $looksUpTMDB) {
                     FormLabel(symbol: "film.stack.fill", tint: .teal, title: L10n.text("Look Up Titles on TMDB"))
@@ -3687,12 +3657,6 @@ struct TVSettingsView: View {
             TVSettingsHero()
         } list: {
             if !updates.available.isEmpty { updateSection }
-            TVSettingsSection { AccountSettingsRow() }
-            // First in the list, beside the app: a problem or an idea is one press away.
-            TVSettingsSection {
-                TVSettingsLink(title: L10n.text("Send Feedback")) { FeedbackView() }
-                TVSettingsLink(title: L10n.text("Telegram Group")) { TelegramGroupView() }
-            }
             // Subscriptions, live plugins, cloud drives and platform sign-ins live on the Sources tab now.
             TVSettingsSection(footer: L10n.text("Subscriptions, cloud drives, platform sign-ins and live plugins are added and managed on the Sources tab.")) {
                 Button { openSection(.sites) } label: {
@@ -3786,18 +3750,14 @@ struct TVSettingsView: View {
                     if VideoEnhancement.canConvertHDR && convertsToHDR { TVHDRStrengthRow() }
                 }
             }
-            TVSettingsSection(title: L10n.text("Advanced"),
-                              footer: L10n.text("Sends errors to the developer a few times a day so they can be fixed: the error text with web addresses cut to the server name, the app and system versions, and a random ID. Never your accounts, passwords or viewing history.")) {
+            TVSettingsSection(title: L10n.text("Advanced")) {
                 TVSettingsLink(title: L10n.text("Local Cache")) { CacheSettingsView() }
                 if store.extrasUnlocked { TVSettingsLink(title: L10n.text("JAR Runtime and Compatibility")) { RuntimeView() } }
                 TVSettingsLink(title: L10n.text("Diagnostic Logs")) { DiagnosticsView() }
-                TVSettingsToggle(title: L10n.text("Send Error Reports"), isOn: $sendsErrorReports)
-                    .onChange(of: sendsErrorReports) { _, on in if !on { ErrorReports.shared.discard() } }
                 TVSettingsToggle(title: L10n.text("Look Up Titles on TMDB"), isOn: $looksUpTMDB)
             }
             if updates.available.isEmpty, Updates.channel != .none { updateSection }
             if store.extrasUnlocked { ContributorsSection() }
-            if store.extrasUnlocked, AccountStore.shared.proAvailable { SupportersSection() }
             TVSettingsSection(title: L10n.text("About"),
                               footer: store.extrasUnlocked ? L10n.text("Supports TVBox JSON subscriptions, M3U / TXT live playlists, and standard type 1 / type 4 JSON APIs. Media formats depend on the device. Local JavaScript and Python plugins are experimental on Mac, and JAR plugins are experimental on every platform; compatibility varies by source.") : nil) {
                 TVSettingsLink(title: L10n.text("Open Source Licenses")) { LicensesView() }
@@ -3807,7 +3767,6 @@ struct TVSettingsView: View {
         .task(id: store.extrasUnlocked) {
             guard store.extrasUnlocked else { return }
             await ContributorList.shared.check()
-            if AccountStore.shared.proAvailable { await SupporterList.shared.check() }
         }
     }
 

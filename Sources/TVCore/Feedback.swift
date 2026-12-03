@@ -173,6 +173,7 @@ public enum Feedback {
     /// (0...1), then posts the message with them.
     public static func send(_ message: String, kind: Kind, attachments: [Attachment] = [], defaults: UserDefaults = .standard,
                             progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> Issue {
+        guard OfficialOperations.enabled else { throw Failure.failed }
         // An identical message sent again within minutes opens nothing new: it is the issue it already opened (#2322).
         if let existing = duplicate(of: message, defaults: defaults) { return Issue(number: existing.number, url: existing.url) }
         #if DEBUG
@@ -301,6 +302,7 @@ public enum Feedback {
 
     /// The newest issues' statuses by number. Ones that are gone, or no longer feedback, are left out.
     public static func statuses(of numbers: [Int], defaults: UserDefaults = .standard) async throws -> [Int: Status] {
+        guard OfficialOperations.enabled else { return [:] }
         guard !numbers.isEmpty else { return [:] }
         #if DEBUG
         guard let base = defaults.string(forKey: "qaFeedback").flatMap(URL.init(string:)) else { throw Failure.failed }

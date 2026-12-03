@@ -74,7 +74,7 @@ public final class ErrorReports: @unchecked Sendable {
         self.context = QuitContext(launch: Self.launch, started: now, saved: now)
     }
 
-    public var enabled: Bool { defaults.object(forKey: Self.key) as? Bool ?? true }
+    public var enabled: Bool { OfficialOperations.enabled && (defaults.object(forKey: Self.key) as? Bool ?? true) }
 
     /// The app only: helper processes (TVBoxProbe, the source sweep) share the log folder and never report.
     public func start() async {
@@ -106,6 +106,7 @@ public final class ErrorReports: @unchecked Sendable {
 
     /// The app's scene phase: whether this launch is on screen and active right now.
     public func onScreen(_ active: Bool) {
+        guard OfficialOperations.enabled else { return }
         #if os(iOS) || os(tvOS)
         if active { defaults.set(Self.launch, forKey: Self.onScreenKey); startSampling() } else { defaults.removeObject(forKey: Self.onScreenKey); stopSampling() }
         #endif

@@ -145,10 +145,6 @@ import TVCore
                 #endif
                 // A launch that ends while active, without passing through here, crashed or was ended.
                 .onChange(of: scenePhase, initial: true) { _, phase in ErrorReports.shared.onScreen(phase == .active) }
-                // A day of use earns a point while signed in (Settings › Account).
-                .onChange(of: scenePhase, initial: true) { _, phase in
-                    if phase == .active { Task { await AccountStore.shared.markActiveDay() } }
-                }
                 // A followed series may have aired new episodes since the last look (#1186).
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active { Task { await FollowNotifications.checkNow(store: store) } }
