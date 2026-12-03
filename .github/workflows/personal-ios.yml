@@ -1,6 +1,11 @@
 name: Build personal iOS IPA
 on:
   workflow_dispatch:
+    inputs:
+      validate_only:
+        description: Check configuration without using macOS build minutes
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -21,7 +26,36 @@ concurrency:
   group: personal-ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  preflight:
+    name: Validate source and build configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check scripts, project identity and permissions
+        run: |
+          set -euo pipefail
+          git ls-files -z 'Scripts/*.sh' | xargs -0 -n1 bash -n
+          test -L Packages/TVCore/Package.swift
+          test -L Vendor/FFmpeg/FFmpeg.xcframework
+          test -L Vendor/LibASS/LibASS.xcframework
+          python3 - <<'PY'
+          import pathlib, plistlib
+          root = pathlib.Path('.')
+          app_id = 'org.opensourcevault.yingxia.ios'
+          spec = (root / 'project.yml').read_text()
+          assert spec.count('YINGXIA_APP_ID: ' + app_id) == 2
+          assert 'com.jo32.yingxia.ios' not in spec
+          for path in ('Config/iOS/App.entitlements', 'Config/iOS/Widgets.entitlements', 'Config/iOS/iCloud.entitlements'):
+              with open(path, 'rb') as f:
+                  plistlib.load(f)
+          print('Preflight passed: independent identity and entitlement syntax.')
+          PY
   build:
+    needs: preflight
+    if: github.event_name != 'workflow_dispatch' || !inputs.validate_only
     runs-on: xcode-27
     timeout-minutes: 240
     env:
