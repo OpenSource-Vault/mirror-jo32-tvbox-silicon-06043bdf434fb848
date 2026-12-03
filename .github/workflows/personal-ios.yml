@@ -55,7 +55,7 @@ jobs:
           PY
   build:
     needs: preflight
-    if: github.event_name != 'workflow_dispatch' || !inputs.validate_only
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.validate_only }}
     runs-on: xcode-27
     timeout-minutes: 240
     env:
@@ -86,7 +86,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/AppleRuntime/iphoneos
-          key: apple-runtime-ios-xcode27-${{ hashFiles("Scripts/build-apple-*.sh", "Scripts/package-apple-runtime.sh", "Scripts/sync-apple-javahost.sh", "Runtime/AppleRuntime/**", "Runtime/JavaHost/**") }}
+          key: apple-runtime-ios-xcode27-${{ hashFiles('Scripts/build-apple-*.sh', 'Scripts/package-apple-runtime.sh', 'Scripts/sync-apple-javahost.sh', 'Runtime/AppleRuntime/**', 'Runtime/JavaHost/**') }}
       - name: Build unsigned IPA
         run: |
           export HOST_PYTHON="$(command -v python3.14)"
