@@ -1,4 +1,5 @@
 name: Build personal iOS IPA
+# A separate bounded recovery workflow retries only never-started standard push builds.
 on:
   workflow_dispatch:
     inputs:
