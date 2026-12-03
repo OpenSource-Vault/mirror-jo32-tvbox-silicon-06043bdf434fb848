@@ -1,0 +1,32 @@
+name: Probe standard macOS runners
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/runner-probe.yml'
+permissions: {}
+concurrency:
+  group: macos-probe-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    name: Probe ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [xcode-27, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - name: Inspect runner and installed Apple SDKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -m
+          sw_vers
+          xcodebuild -version
+          xcodebuild -showsdks
+          ls -d /Applications/Xcode*.app
+          df -h /
+          echo 'Runner started successfully; no application compiled.'
