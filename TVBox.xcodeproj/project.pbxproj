@@ -2774,7 +2774,7 @@
 				STRIP_STYLE = "non-global";
 				TARGETED_DEVICE_FAMILY = "1,2";
 				YINGXIA_APP_GROUP = "group.$(YINGXIA_APP_ID)";
-				YINGXIA_APP_ID = com.jo32.yingxia.ios;
+				YINGXIA_APP_ID = org.opensourcevault.yingxia.ios;
 			};
 			name = Release;
 		};
@@ -2795,7 +2795,7 @@
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				YINGXIA_APP_GROUP = "group.$(YINGXIA_APP_ID)";
-				YINGXIA_APP_ID = com.jo32.yingxia.ios;
+				YINGXIA_APP_ID = org.opensourcevault.yingxia.ios;
 			};
 			name = Release;
 		};
@@ -2903,7 +2903,7 @@
 				STRIP_STYLE = "non-global";
 				TARGETED_DEVICE_FAMILY = "1,2";
 				YINGXIA_APP_GROUP = "group.$(YINGXIA_APP_ID)";
-				YINGXIA_APP_ID = com.jo32.yingxia.ios;
+				YINGXIA_APP_ID = org.opensourcevault.yingxia.ios;
 			};
 			name = Debug;
 		};
@@ -3017,7 +3017,7 @@
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				YINGXIA_APP_GROUP = "group.$(YINGXIA_APP_ID)";
-				YINGXIA_APP_ID = com.jo32.yingxia.ios;
+				YINGXIA_APP_ID = org.opensourcevault.yingxia.ios;
 			};
 			name = Debug;
 		};

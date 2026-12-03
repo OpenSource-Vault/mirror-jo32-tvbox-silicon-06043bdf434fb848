@@ -1,0 +1,78 @@
+name: Build personal iOS IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "App/**"
+      - "Sources/**"
+      - "Runtime/**"
+      - "Vendor/**"
+      - "Packages/**"
+      - "Widgets/**"
+      - "Config/**"
+      - "Scripts/**"
+      - "project.yml"
+      - "Package.swift"
+      - ".github/workflows/personal-ios.yml"
+permissions:
+  contents: read
+concurrency:
+  group: personal-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 240
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      JOBS: "3"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "19"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install native build tools
+        run: |
+          set -euo pipefail
+          uname -m
+          xcodebuild -version
+          df -h
+          for formula in xcodegen cmake ninja pkgconf autoconf automake libtool make nasm yasm freetype maven; do
+            brew list --versions "$formula" >/dev/null 2>&1 || brew install "$formula"
+          done
+          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+      - name: Restore packaged Java runtime
+        uses: actions/cache@v4
+        with:
+          path: build/AppleRuntime/iphoneos
+          key: apple-runtime-ios-xcode27-${{ hashFiles("Scripts/build-apple-*.sh", "Scripts/package-apple-runtime.sh", "Scripts/sync-apple-javahost.sh", "Runtime/AppleRuntime/**", "Runtime/JavaHost/**") }}
+      - name: Build unsigned IPA
+        run: |
+          export HOST_PYTHON="$(command -v python3.14)"
+          bash Scripts/build-personal-ios.sh
+      - name: Upload IPA and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yingxia-Personal-ios-unsigned
+          path: |
+            build/personal-ios/Yingxia-Personal-ios-unsigned.ipa
+            build/personal-ios/SHA256SUMS.txt
+            build/personal-ios/commit.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-ios-build-log
+          path: build/personal-ios/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7
