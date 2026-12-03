@@ -28,6 +28,7 @@ public struct Contributors: Decodable, Sendable, Equatable {
     public var contributors: [Contributor]
 
     public static func fetch(_ url: URL = address, session: URLSession = .shared) async throws -> Contributors {
+        guard OfficialOperations.enabled else { throw URLError(.unsupportedURL) }
         let (data, response) = try await session.data(for: URLRequest(url: url, timeoutInterval: 20))
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) { throw TVError.http(http.statusCode) }
         return try JSONDecoder().decode(Contributors.self, from: data)

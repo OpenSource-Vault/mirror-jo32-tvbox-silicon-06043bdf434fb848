@@ -29,7 +29,7 @@ struct PhoneTabs: Equatable {
     static func slots(horizontal: UserInterfaceSizeClass?, vertical: UserInterfaceSizeClass?) -> Int {
         horizontal == .regular && vertical == .regular ? wideBarSlots : barSlots
     }
-    static let standard = PhoneTabs(bar: [.home, .discover, .live, .search], more: [.music, .manga, .novels, .sites, .files, .history, .favorites, .downloads, .incognito, .messages, .settings])
+    static let standard = PhoneTabs(bar: [.home, .discover, .live, .search], more: [.music, .manga, .novels, .sites, .files, .history, .favorites, .downloads, .incognito, .settings])
     /// The iPad sidebar's order until the viewer arranges it. Messages is left out: only the phone lists it.
     static let sidebarStandard: [AppSection] = [.home, .discover, .live, .music, .manga, .novels, .search, .sites, .files, .history, .favorites, .downloads, .incognito, .settings]
     var bar: [AppSection]
@@ -53,7 +53,7 @@ struct PhoneTabs: Equatable {
 
     init(stored: String) {
         let halves = stored.split(separator: "|", omittingEmptySubsequences: false).map {
-            $0.split(separator: ",").compactMap { AppSection(rawValue: String($0)) }.filter { $0 != .more }
+            $0.split(separator: ",").compactMap { AppSection(rawValue: String($0)) }.filter { $0 != .more && $0 != .messages }
         }
         guard halves.count == 2, !halves[0].isEmpty else { self = .standard; return }
         let trimmed = stored.split(separator: "|").first?.split(separator: ",").last.map(String.init) == AppSection.more.rawValue
@@ -79,7 +79,7 @@ struct PhoneTabs: Equatable {
     /// A full bar fills every place: opening iPhone Duo moves the top of More into its wider side bar, and closing
     /// it moves them back.
     func arranged(slots: Int, hiding hidden: [AppSection] = []) -> PhoneTabs {
-        let all = (bar + more).filter { !hidden.contains($0) }
+        let all = (bar + more).filter { $0 != .messages && !hidden.contains($0) }
         let places = bar.count < Self.barSlots || trimmed ? min(bar.count, slots) : slots
         return PhoneTabs(bar: Array(all.prefix(places)), more: Array(all.dropFirst(places)))
     }

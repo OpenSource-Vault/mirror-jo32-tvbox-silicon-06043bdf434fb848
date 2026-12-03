@@ -899,7 +899,6 @@ struct FormSettingsView: View {
     @AppStorage(VideoEnhancement.upscaleKey) private var upscalesVideo = false
     @AppStorage(VideoEnhancement.smoothKey) private var smoothsVideo = false
     @AppStorage(VideoEnhancement.hdrKey) private var convertsToHDR = false
-    @AppStorage(ErrorReports.key) private var sendsErrorReports = true
     @AppStorage(TMDBMatch.key) private var looksUpTMDB = true
     @AppStorage(TMDBMatch.introKey) private var keepsSourceIntro = false
     // The Mac picks it here (the iOS picker lives on the Appearance & Tab Bar page now).
@@ -1399,13 +1398,13 @@ struct FormSettingsView: View {
             } header: {
                 Text(L10n.text("About"))
             } footer: {
-                if store.extrasUnlocked { Text(supportNote) }
+                if OfficialOperations.enabled, store.extrasUnlocked { Text(supportNote) }
             }
             #endif
 
             // The thanks read as an appendix: under About, after the version and the licence, so the page
             // leads with the settings and ends with the credit.
-            if store.extrasUnlocked { ContributorsSection() }
+            if OfficialOperations.enabled, store.extrasUnlocked { ContributorsSection() }
         }.settingsRows(glass: true) }
         #if os(iOS)
         // Cards a little closer together than the system's spacing, as the page now leads with cards.
@@ -1481,7 +1480,7 @@ struct FormSettingsView: View {
         .onAppear { bilibiliSummary = BilibiliAccount.load().summary; douyinSummary = DouyinAccount.load().summary; sourceSignIns = SourceSignIn.all.map { ($0, SourceAccount.load($0.id).summary) }; cloudSummary = CloudProvider.summary() }
         .task(id: store.extrasUnlocked) {
             guard store.extrasUnlocked else { return }
-            await ContributorList.shared.check()
+            if OfficialOperations.enabled { await ContributorList.shared.check() }
         }
     }
 
@@ -2749,7 +2748,6 @@ struct AppearanceSettingsView: View {
 
 /// The two switches that send something off the device, each with what it sends.
 struct PrivacySettingsView: View {
-    @AppStorage(ErrorReports.key) private var sendsErrorReports = true
     @AppStorage(TMDBMatch.key) private var looksUpTMDB = true
     @AppStorage(TMDBMatch.introKey) private var keepsSourceIntro = false
     var body: some View {
@@ -3642,7 +3640,6 @@ struct TVSettingsView: View {
     @AppStorage(PlaybackInfo.key) private var showsPlaybackInfo = false
     @StoredSetting(LastLiveChannel.resumeKey) private var playsLastChannel = false
     @AppStorage(DisplayModeRule.hdrOnlyKey) private var matchesHDROnly = false
-    @AppStorage(ErrorReports.key) private var sendsErrorReports = true
     @AppStorage(TMDBMatch.key) private var looksUpTMDB = true
     @AppStorage(TMDBMatch.introKey) private var keepsSourceIntro = false
     @StoredSetting(CloudSync.enabledKey) private var syncsWithICloud = true
@@ -3757,7 +3754,7 @@ struct TVSettingsView: View {
                 TVSettingsToggle(title: L10n.text("Look Up Titles on TMDB"), isOn: $looksUpTMDB)
             }
             if updates.available.isEmpty, Updates.channel != .none { updateSection }
-            if store.extrasUnlocked { ContributorsSection() }
+            if OfficialOperations.enabled, store.extrasUnlocked { ContributorsSection() }
             TVSettingsSection(title: L10n.text("About"),
                               footer: store.extrasUnlocked ? L10n.text("Supports TVBox JSON subscriptions, M3U / TXT live playlists, and standard type 1 / type 4 JSON APIs. Media formats depend on the device. Local JavaScript and Python plugins are experimental on Mac, and JAR plugins are experimental on every platform; compatibility varies by source.") : nil) {
                 TVSettingsLink(title: L10n.text("Open Source Licenses")) { LicensesView() }
@@ -3766,7 +3763,7 @@ struct TVSettingsView: View {
         .tabTitle(L10n.text("Settings"))
         .task(id: store.extrasUnlocked) {
             guard store.extrasUnlocked else { return }
-            await ContributorList.shared.check()
+            if OfficialOperations.enabled { await ContributorList.shared.check() }
         }
     }
 
