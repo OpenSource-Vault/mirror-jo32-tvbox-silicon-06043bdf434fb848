@@ -1,5 +1,4 @@
 name: Build personal iOS IPA
-# A separate bounded recovery workflow retries only never-started standard push builds.
 on:
   workflow_dispatch:
     inputs:
@@ -91,14 +90,24 @@ jobs:
           done
           echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
       - name: Restore packaged Java runtime
-        uses: actions/cache@v4
+        id: java-runtime-cache
+        uses: actions/cache/restore@v4
         with:
           path: build/AppleRuntime/iphoneos
           key: apple-runtime-ios-xcode27-${{ hashFiles('Scripts/build-apple-*.sh', 'Scripts/package-apple-runtime.sh', 'Scripts/sync-apple-javahost.sh', 'Runtime/AppleRuntime/**', 'Runtime/JavaHost/**') }}
       - name: Build unsigned IPA
         run: |
           export HOST_PYTHON="$(command -v python3.14)"
-          bash Scripts/build-personal-ios.sh
+          mkdir -p build/personal-ios
+          set -o pipefail
+          bash Scripts/build-personal-ios.sh 2>&1 | tee build/personal-ios/build.log
+      - name: Save completed Java runtime even if later build fails
+        if: ${{ !cancelled() && steps.java-runtime-cache.outputs.cache-hit != 'true' && hashFiles('build/AppleRuntime/iphoneos/runtime-version', 'build/AppleRuntime/iphoneos/lib/libTVAppleRuntime.a') != '' }}
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: build/AppleRuntime/iphoneos
+          key: ${{ steps.java-runtime-cache.outputs.cache-primary-key }}
       - name: Upload IPA and checksum
         uses: actions/upload-artifact@v4
         with:
@@ -115,6 +124,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: personal-ios-build-log
-          path: build/personal-ios/xcodebuild.log
+          path: |
+            build/personal-ios/build.log
+            build/personal-ios/xcodebuild.log
           if-no-files-found: ignore
           retention-days: 7

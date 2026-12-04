@@ -11,6 +11,11 @@ mkdir -p "$OUT"
 export JOBS="${JOBS:-3}"
 export JAVA_HOME="${JAVA_HOME:-$(/usr/libexec/java_home -v 19)}"
 
+# XcodeGen validates every target even for an iOS-only build. These folders
+# belong only to the desktop app; no macOS executables are included in the IPA.
+mkdir -p build/ScriptHost build/PythonHost build/JavaHost
+xcodegen generate --spec project.yml
+
 echo "::group::Java host and on-device runtime"
 Scripts/build-java-host.sh
 if ! Scripts/check-apple-runtime.sh "$PWD/build/AppleRuntime/iphoneos" || [[ ! -f build/AppleRuntime/iphoneos/lib/libTVAppleRuntime.a ]]; then
@@ -28,7 +33,6 @@ Scripts/build-apple-python.sh ios
 Scripts/fetch-node-mobile.sh
 echo "::endgroup::"
 
-xcodegen generate --spec project.yml
 xcodebuild -project TVBox.xcodeproj -scheme TVBox-iOS \
   -configuration Release -destination "generic/platform=iOS" \
   -derivedDataPath "$OUT/DerivedData" YINGXIA_APP_ID="$APP_ID" \
