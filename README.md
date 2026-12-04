@@ -1,3 +1,7 @@
+> **个人独立版 · 暂时冻结 / Personal mirror — paused (2026-12-04)**
+>
+> 已成功构建并发布 [iOS/iPadOS 1.8.39 Preview 1](https://github.com/OpenSource-Vault/mirror-jo32-tvbox-silicon-06043bdf434fb848/releases/tag/v1.8.39-personal-preview.1)（未签名 IPA）。[开发进度、后续路线图及恢复步骤](Docs/DEVELOPMENT-ROADMAP.md) · [独立版说明](Docs/PERSONAL-MIRROR.md)。冻结期间 Actions 仅手动触发，保留原始功能与上游说明；下方为原项目介绍，不代表本镜像已验证所有平台或部署上游服务。
+
 <p align="center">
   <a href="https://yingxia.getmegaportal.com"><img src="website/public/assets/icon-rounded-192.png" width="128" height="128" alt="Yingxia app icon"></a>
 </p>

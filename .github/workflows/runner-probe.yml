@@ -1,10 +1,6 @@
 name: Probe standard macOS runners
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/runner-probe.yml'
 permissions: {}
 concurrency:
   group: macos-probe-${{ github.ref }}

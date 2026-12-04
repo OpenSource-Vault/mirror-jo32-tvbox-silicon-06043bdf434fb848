@@ -1,9 +1,6 @@
 name: Publish verified personal iOS preview
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/publish-personal-preview.yml']
 permissions:
   actions: read
   contents: write

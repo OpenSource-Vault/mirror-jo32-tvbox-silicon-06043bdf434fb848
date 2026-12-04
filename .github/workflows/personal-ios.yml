@@ -13,20 +13,6 @@ on:
         description: Check configuration without using macOS build minutes
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths:
-      - "App/**"
-      - "Sources/**"
-      - "Runtime/**"
-      - "Vendor/**"
-      - "Packages/**"
-      - "Widgets/**"
-      - "Config/**"
-      - "Scripts/**"
-      - "project.yml"
-      - "Package.swift"
-      - ".github/workflows/personal-ios.yml"
 permissions:
   contents: read
 concurrency:
