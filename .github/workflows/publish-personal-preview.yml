@@ -1,0 +1,50 @@
+name: Publish verified personal iOS preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-personal-preview.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-personal-ios-preview-1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: '47243084810'
+      BUILD_SHA: '6d1e009e510b52491356fe3e789791b6144584c4'
+      ARTIFACT_ID: '15812652671'
+      TAG: v1.8.39-personal-preview.1
+    steps:
+      - name: Verify successful source run and artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN" | jq -e --arg sha "$BUILD_SHA" '.head_sha == $sha and .conclusion == "success" and .head_branch == "main"' >/dev/null
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" | jq -e --argjson id "$BUILD_RUN" '.name == "Yingxia-Personal-ios-unsigned" and .expired == false and .workflow_run.id == $id' >/dev/null
+          mkdir -p release
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID/zip" > artifact.zip
+          echo 'f42e1b637a11066619a33ad5f79fb64b363d20fefa0b1921af1fc38e16929a24  artifact.zip' | sha256sum -c -
+          unzip -q artifact.zip -d release
+          cd release
+          test "$(cat commit.txt)" = "$BUILD_SHA"
+          test "$(wc -l < SHA256SUMS.txt)" -eq 1
+          grep -Eq '^[0-9a-f]{64}  Yingxia-Personal-ios-unsigned\.ipa$' SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          unzip -tq Yingxia-Personal-ios-unsigned.ipa
+      - name: Publish immutable-source prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite.'
+            exit 0
+          fi
+          printf '%s\n' 'First independently built iOS/iPadOS preview based on upstream 1.8.39 (GPL-3.0).' 'Unsigned IPA: sign using your own credentials before installation. iOS/iPadOS 17+; actual device compatibility and optional capabilities remain unverified.' 'Original UI and core playback/plugin runtimes retained; upstream operator services disabled. Optional third-party integrations may require credentials or remain network-dependent.' "Exact source: $BUILD_SHA" "Successful build: https://github.com/$GH_REPO/actions/runs/$BUILD_RUN" 'This is a preview, not a device-tested stable release.' > notes.txt
+          gh release create "$TAG" --target "$BUILD_SHA" --prerelease --title '映匣个人独立版 1.8.39 · Preview 1' --notes-file notes.txt release/Yingxia-Personal-ios-unsigned.ipa release/SHA256SUMS.txt release/commit.txt
